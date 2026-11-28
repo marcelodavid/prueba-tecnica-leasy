@@ -1,0 +1,10 @@
+{% if can_hold %}
+    <form class="field" style="margin-top:12px;" method="post" action="{% url 'reservation_hold' reservation.id %}">
+        {% csrf_token %}
+        <label for="{{ hold_form.reason.id_for_label }}">Motivo de espera</label>
+        {{ hold_form.reason }}
+        <div class="actions">
+            <button class="btn" type="submit">Poner en espera</button>
+        </div>
+    </form>
+{% endif %}

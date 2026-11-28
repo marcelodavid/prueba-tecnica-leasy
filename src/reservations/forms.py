@@ -1,5 +1,6 @@
 from django import forms
 
+from reservations.constants import RESERVATION_REASON_MAX_LENGTH
 from reservations.models import Reservation
 
 
@@ -35,3 +36,10 @@ class ReservationUpdateForm(forms.ModelForm):
             )
 
         return cleaned_data
+
+
+class ReservationHoldForm(forms.Form):
+    reason = forms.CharField(
+        max_length=RESERVATION_REASON_MAX_LENGTH,
+        widget=forms.Textarea(attrs={"rows": 2}),
+    )

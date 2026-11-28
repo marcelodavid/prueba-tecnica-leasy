@@ -8,7 +8,7 @@
             <div class="topbar" style="margin-bottom:16px;">
                 <div>
                     <h2 style="margin:0;">Detalle de reserva</h2>
-                    <!-- Aquí el candidato agregará el flujo de ON_HOLD.-->
+                    {% include "reservations/partials/hold_form.html" %}
                 </div>
                 <div class="actions">
                     <a class="btn" href="{% url 'reservation_list' %}">Volver</a>
@@ -46,6 +46,10 @@
                 <div class="field">
                     <strong>Motivo de cancelación</strong>
                     <span>{{ reservation.cancel_reason|default:"-" }}</span>
+                </div>
+                <div class="field">
+                    <strong>Motivo de espera</strong>
+                    <span>{{ reservation.hold_reason|default:"-" }}</span>
                 </div>
             </div>
         </div>

@@ -4,6 +4,7 @@ import uuid
 
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 from reservations.constants import (
     RESERVATION_STATUS_CHOICES,
@@ -55,6 +56,7 @@ class Reservation(models.Model):
     ends_at = models.DateTimeField()
     internal_note = models.TextField(blank=True)
     cancel_reason = models.TextField(blank=True)
+    hold_reason = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -66,3 +68,7 @@ class Reservation(models.Model):
 
     def __str__(self) -> str:
         return f"{self.customer} · {self.room} · {self.starts_at:%Y-%m-%d %H:%M}"
+
+    @property
+    def has_started(self) -> bool:
+        return self.starts_at <= timezone.now()
