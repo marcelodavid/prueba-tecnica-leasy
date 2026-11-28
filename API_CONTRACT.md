@@ -69,6 +69,52 @@ Response `200`:
 ]
 ```
 
+`status` puede ser `requested`, `confirmed`, `on_hold` o `cancelled`.
+`hold_reason` es interno del backoffice y no se expone al cliente.
+
+### `POST /reservations/{reservation_id}/cancel`
+
+Header:
+
+```text
+Authorization: Bearer <token>
+```
+
+Request:
+
+```json
+{
+  "reason": "Cambio de planes"
+}
+```
+
+`reason` es obligatorio (se recortan espacios) y admite hasta 500 caracteres.
+
+Response `200`: la reserva actualizada, con la misma forma que un item de
+`GET /reservations/`.
+
+```json
+{
+  "id": "uuid",
+  "room_name": "Room A",
+  "status": "cancelled",
+  "starts_at": "2026-04-20T15:00:00-05:00",
+  "ends_at": "2026-04-20T17:00:00-05:00",
+  "cancel_reason": "Cambio de planes"
+}
+```
+
+Errores (formato de la sección "Error format"):
+
+| HTTP | `code` | Cuándo |
+|---:|---|---|
+| 400 | `reservation_reason_required` | `reason` ausente, `null` o vacío |
+| 401 | `auth_invalid_token` | Token inválido o expirado |
+| 404 | `reservation_not_found` | La reserva no existe o pertenece a otro cliente |
+| 409 | `reservation_invalid_transition` | El estado no es `requested`, `confirmed` ni `on_hold` |
+| 409 | `reservation_already_started` | La reserva ya comenzó (`starts_at <= now`) |
+| 422 | `validation_error` | Request inválido: `reason` no es texto o supera 500 caracteres, o `reservation_id` no es UUID. `errors` lista cada campo (`loc`, `msg`, `type`) |
+
 ## Error format
 
 Los errores de dominio y auth deben mantenerse en este formato:
@@ -85,5 +131,6 @@ Los errores de dominio y auth deben mantenerse en este formato:
 }
 ```
 
-El endpoint de cancelación que debe construir el candidato debe seguir este
-mismo contrato.
+El endpoint de cancelación sigue este mismo contrato. Los errores de validación
+del request en cualquier endpoint también usan este formato, con
+`code: "validation_error"` (422) y el detalle por campo en `errors`.

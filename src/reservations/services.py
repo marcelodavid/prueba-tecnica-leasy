@@ -5,7 +5,9 @@ from uuid import UUID
 from django.db import transaction
 
 from reservations.constants import (
+    RESERVATION_CANCELLABLE_STATUSES,
     RESERVATION_HOLDABLE_STATUSES,
+    RESERVATION_STATUS_CANCELLED,
     RESERVATION_STATUS_CONFIRMED,
     RESERVATION_STATUS_ON_HOLD,
     RESERVATION_STATUS_REQUESTED,
@@ -120,4 +122,33 @@ class ReservationLifecycleService:
         reservation.status = RESERVATION_STATUS_ON_HOLD
         reservation.hold_reason = hold_reason
         reservation.save(update_fields=["status", "hold_reason", "updated_at"])
+        return reservation
+
+    @transaction.atomic
+    def cancel_reservation(
+        self,
+        *,
+        reservation_id: UUID,
+        customer_id: UUID,
+        reason: str | None,
+    ) -> Reservation:
+        cancel_reason = _clean_reason(reason)
+        try:
+            # Filtering by customer makes foreign reservations indistinguishable
+            # from missing ones, so ownership never leaks.
+            reservation = (
+                Reservation.objects.select_for_update()
+                .select_related("customer__user", "room")
+                .get(pk=reservation_id, customer_id=customer_id)
+            )
+        except Reservation.DoesNotExist as exc:
+            raise ReservationNotFoundError() from exc
+
+        if reservation.status not in RESERVATION_CANCELLABLE_STATUSES:
+            raise ReservationStatusTransitionError()
+        _ensure_not_started(reservation)
+
+        reservation.status = RESERVATION_STATUS_CANCELLED
+        reservation.cancel_reason = cancel_reason
+        reservation.save(update_fields=["status", "cancel_reason", "updated_at"])
         return reservation
