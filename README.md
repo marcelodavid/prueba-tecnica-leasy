@@ -31,17 +31,37 @@ El contrato base del API está en [API_CONTRACT.md](./API_CONTRACT.md).
 
 ## Docker
 
-El starter **no incluye Dockerfile ni docker-compose** a propósito.
+Levanta backend (Django + gunicorn) y mini app (nginx) con un solo comando:
 
-Eso forma parte de la prueba. El candidato debe:
+```bash
+make up     # docker compose up --build -d --wait (espera a que el backend esté healthy)
+make seed   # carga usuarios y reservas demo (mismo comando seed_assessment_data)
+```
 
-- dockerizar el backend Django
-- dockerizar la mini app cliente
-- agregar un `docker-compose.yml`
-- documentar cómo correr todo con Docker
+`docker compose up --build` también funciona directo, sin configurar nada.
 
-La expectativa es un Dockerfile orientado a producción y no una imagen mínima
-hecha solo para pasar localmente.
+- Mini app cliente: <http://localhost:8080> (`alice@example.com` / `demo1234`)
+- Backoffice: <http://localhost:8000/accounts/login/> (`manager` / `demo1234`)
+- `make down` detiene todo; la base SQLite persiste en el volumen `sqlite_data`
+  (`docker compose down -v` la borra).
+
+Variables del backend (definidas en `docker-compose.yml`; se sobreescriben desde
+el shell o el `.env` local):
+
+| Variable | Default en compose | Uso |
+|---|---|---|
+| `DJANGO_SECRET_KEY` | vacía (opcional) | También firma los JWT del API. Si no se define, el entrypoint genera una clave aleatoria en el volumen (`/app/data/secret_key`) y la reutiliza en cada reinicio; ninguna clave queda publicada en el repo |
+| `DJANGO_DEBUG` | `false` (también es el default de la imagen) | En local (sin variable) sigue en `true`; con `false` exige una clave (variable o archivo) |
+| `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1,backend` | Hosts aceptados por Django |
+
+Notas de empaquetado:
+
+- `Dockerfile` multi-stage: instala dependencias con `uv sync --locked` antes
+  de copiar el código (cache de capas), corre como usuario no root y sirve con
+  `gunicorn`. Las migraciones se aplican al iniciar porque SQLite vive en un
+  volumen; `collectstatic` corre en el build y WhiteNoise sirve esos estáticos.
+- `client-app/Dockerfile`: build con `npm ci` y nginx no root que sirve la app y
+  hace proxy de `/api` al backend (mismo origen, sin CORS).
 
 ## Setup
 

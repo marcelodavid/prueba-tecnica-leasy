@@ -1,0 +1,11 @@
+.git
+.venv
+.devcontainer
+.vscode
+.pytest_cache
+.ruff_cache
+**/__pycache__
+**/*.sqlite3
+src/staticfiles
+src/**/tests
+client-app
