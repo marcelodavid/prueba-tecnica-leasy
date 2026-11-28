@@ -89,6 +89,12 @@ app.
 - **SQLite:** lo mantuve porque el assessment lo permite. En Docker el archivo
   vive en un volumen nombrado, fuera de la imagen, con un solo contenedor de
   backend. Pasar a PostgreSQL solo cambia `DATABASES` y suma un servicio al compose.
+- **Imágenes base fijadas por digest:** fijé las imágenes base por digest
+  (`tag@sha256:...`, dejando el tag por legibilidad) para que el build sea
+  reproducible aunque el tag se republique. El costo es que los parches de
+  seguridad de la base ya no llegan solos; en un repo con CI lo resolvería con
+  un job de Dependabot o Renovate que abra PRs al actualizar el digest. Ese job
+  queda fuera del alcance de esta prueba.
 - **Admin de Django:** lo dejé como en el starter. Ahí se puede editar `status`
   directamente y saltarse las reglas del servicio, pero eso ya pasaba con
   confirmar y cancelar, y la feature se pidió para el backoffice, donde el
